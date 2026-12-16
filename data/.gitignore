@@ -1,0 +1,42 @@
+# --- Python artifacts ---------------------------------------------------------
+__pycache__/
+*.py[cod]
+*.egg-info/
+*.egg
+build/
+dist/
+.eggs/
+
+# --- Virtual environments (the shared uv venv is reused; never ship it) -------
+.venv/
+venv/
+env/
+
+# --- Caches -------------------------------------------------------------------
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+uv-cache/
+
+# --- HuggingFace / model caches (must never live in $HOME or the repo) ---------
+hf_cache/
+.cache/
+
+# --- Experiment outputs ----------------------------------------------------------------
+# The builder writes zarr shards / task checkpoints to an --output-root; keep any
+# accidentally-placed outputs out of git (they can be tens of GB).
+output*/
+data/
+*.zarr
+*.zarr.zip
+tasks/
+stats/
+training_plots/
+runs/
+
+# --- Editors / OS -------------------------------------------------------------
+.idea/
+.vscode/
+*.swp
+.DS_Store

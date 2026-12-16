@@ -1,0 +1,73 @@
+[project]
+name = "training-data-builder"
+version = "0.1.0"
+description = "Build (input-latents, target-latents) training sets for ERA5 -> BARRA-C2 downscaling with the KKT-optimal codec and the Qwen-Image-2.1 continuous VAE (ray-parallel, zarr-sharded)."
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    # The Qwen-Image-2.1 VAE (vendored under src/optimal_codec_qwen_vae) needs
+    # torch >= 2.1 (nearest-exact upsample, scaled_dot_product_attention).
+    # The optimal codec and the metrics are numpy-only; the ERA5/BARRA-C2 data
+    # loading needs xarray + netCDF4 (+ opencv for the bicubic ERA5 -> BARRA
+    # grid resize); the builder stores latents in zarr v2 and parallelises
+    # with ray actors.
+    "torch>=2.1",
+    "numpy>=1.26",
+    "xarray>=2024.1",
+    "netcdf4>=1.6.5",
+    "opencv-python-headless>=4.8",
+    "python-dateutil>=2.8",
+    "ray>=2.9",
+    "zarr>=2.16,<3",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.0",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = [
+    "src/training_data_builder",
+    "src/optimal_codec_qwen_vae",
+]
+
+# --- uv ------------------------------------------------------------------------
+# CPU-only torch from the PyTorch CPU index so GPU-less machines do not pull
+# the (much larger) CUDA builds.  The code itself is device-agnostic: on a
+# CUDA machine install the CUDA build explicitly, e.g.
+#   uv pip install torch --index-url https://download.pytorch.org/whl/cu124
+# and `device = "cuda" if torch.cuda.is_available() else "cpu"` picks it up.
+#
+# NOTE: this project *reuses* the pre-provisioned shared virtualenv
+#   /scratch/z00/jxg900/unitok_tokenizer/.venv
+# (see scripts/env.sh and README.md).  Run everything through
+#   uv run --no-sync python ...
+# so uv never re-syncs (and never prunes) that shared environment.
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.uv.sources]
+torch = { index = "pytorch-cpu" }
+
+# --- pytest ----------------------------------------------------------------------
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# Prepend this project's own src: the shared virtualenv carries a stale
+# site-packages .pth pointing at ANOTHER checkout's data/src; without this
+# the suite would silently test that foreign copy (the working_dir pin in
+# test_build_training_set.py is what exposed it).
+pythonpath = ["src"]
+addopts = "-ra"
+filterwarnings = ["error::DeprecationWarning"]
+markers = [
+    "qwenvae: tests that need the 1.35 GB Qwen-Image-2.1 VAE checkpoint (auto-skip if absent; override with $QWEN_VAE_CKPT_PATH)",
+    "barra: tests that need the BARRA-C2 / ERA5 datasets on /g/data (auto-skip if absent; override with $TDB_BARRA2_1HR_ROOT / $TDB_ERA5_ROOT)",
+    "ray: tests that boot a real (local) ray cluster",
+]

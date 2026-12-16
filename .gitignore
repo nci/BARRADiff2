@@ -1,0 +1,50 @@
+# --- Python artifacts ---------------------------------------------------------
+__pycache__/
+*.py[cod]
+*.egg-info/
+*.egg
+build/
+dist/
+.eggs/
+
+# --- Virtual environments -----------------------------------------------------
+# This project reuses a pre-provisioned shared virtualenv; never ship one.
+.venv/
+venv/
+env/
+
+# --- Caches -------------------------------------------------------------------
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+uv-cache/
+.cache/
+
+# --- Test / experiment artifacts (NEVER commit data or checkpoints) -----------
+# Integration-test training sets are built into $PBS_JOBFS by the fixture
+# generator in tests/; anything that lands in the repo by accident stays out.
+testing_training_data/
+training_runs/
+runs/
+output*/
+*.zarr
+*.zarr.zip
+tasks/
+stats/
+*.pt
+*.pth
+*.pkl
+*.log
+
+# --- Editors / OS -------------------------------------------------------------
+.idea/
+.vscode/
+*.swp
+.DS_Store
+
+# --- Multi-node launcher transients -------------------------------------------
+# run_trainer.sh stages the per-node torchrun launcher next to the
+# codebase (a shared filesystem every node can read; $TMPDIR is
+# node-local jobfs); a crashed launch may leave one behind.
+.run_trainer_launcher.*.sh
